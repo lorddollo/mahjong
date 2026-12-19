@@ -90,6 +90,18 @@ label.chk input{width:20px;height:20px;accent-color:var(--red)}
 .none{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:10px}
 .sum{color:var(--soft);font-size:14px}
 .sum.off{color:var(--red)}
+#flags{gap:14px;margin-top:8px}
+#flags input:disabled+*,#flags label:has(input:disabled){opacity:.45}
+.hrow .nm small{display:block;font-weight:400;font-size:12px;color:var(--soft)}
+.hrow input:disabled{opacity:.4}
+.preview{margin-top:12px}
+.preview:empty{display:none}
+.preview ul{list-style:none;margin:6px 0;padding:0}
+.preview li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dashed #0004}
+.preview .ptitle{font-weight:700;margin:0}
+.preview .sub{margin:6px 0 0}
+.htab td small.hw{display:block;font-size:11px;font-weight:400;color:var(--soft);white-space:nowrap}
+.seat.heer{outline:4px solid var(--red);outline-offset:2px}
 
 /* Tabellen */
 .scroll{overflow-x:auto}
@@ -384,7 +396,7 @@ footer .linkbtn{color:#00e;text-decoration:underline;font-family:var(--mono);fon
     <div id="setup" class="grid2">
       <div class="tile panel">
         <h2>Nieuw potje</h2>
-        <p class="sub">Kies 3 of 4 spelers in zitvolgorde: de eerste zit op Oost.</p>
+        <p class="sub">Kies 4 spelers in zitvolgorde. De eerste begint op Oost en is heersend.</p>
         <div id="chips" class="chips" role="group" aria-label="Spelers kiezen"></div>
         <div class="row" style="margin-bottom:10px">
           <label for="date">Datum</label>
@@ -413,9 +425,14 @@ footer .linkbtn{color:#00e;text-decoration:underline;font-family:var(--mono);fon
         <p class="sub" id="hand-sub">Punten per speler. Gebruik ± voor minpunten.</p>
         <div id="hrows"></div>
         <div class="none">
-          <label class="mj"><input type="radio" name="win" value="-1" checked><span>Niemand mahjong</span></label>
+          <label class="mj"><input type="radio" name="win" value="-1" checked><span>Remise</span></label>
           <span id="sum" class="sum" aria-live="polite"></span>
         </div>
+        <div id="flags" class="row">
+          <label class="chk"><input type="checkbox" id="fv"> Vies gespeeld</label>
+          <label class="chk"><input type="checkbox" id="fx"> Speciaal spel</label>
+        </div>
+        <div id="preview" class="preview" aria-live="polite"></div>
         <div class="row" style="margin-top:14px">
           <button class="btn pri" type="submit" id="savehand">Hand opslaan</button>
         </div>
@@ -617,6 +634,47 @@ function ask(msg,ok='Verwijderen'){return new Promise(r=>{const d=$('#dlg');$('#
 const pname=id=>players.find(p=>p.id===id)?.name||'Oud-speler';
 const live=()=>games.filter(g=>g.status==='live').sort((a,b)=>b.created-a.created)[0];
 const done=()=>games.filter(g=>g.status==='done').sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.created-b.created);
+/* ---------- puntenregels ----------
+   Zero sum. De winnaar (mahjong) krijgt van elke andere speler zijn eigen handpunten.
+   De drie anderen betalen elkaar onderling het verschil in handpunten.
+   Elke betaling waar de heersende speler bij betrokken is, telt dubbel.
+   Remise: niemand betaalt. */
+function settle(r,w,heer){
+  const s=r.map(()=>0);if(w<0)return s;
+  const pay=(from,to,amt)=>{const m=(from===heer||to===heer)?2:1;s[from]-=amt*m;s[to]+=amt*m};
+  r.forEach((_,i)=>{if(i!==w)pay(i,w,r[w])});
+  const o=r.map((_,i)=>i).filter(i=>i!==w);
+  for(let a=0;a<o.length;a++)for(let b=a+1;b<o.length;b++){
+    const i=o[a],j=o[b];if(r[i]>r[j])pay(j,i,r[i]-r[j]);else if(r[j]>r[i])pay(i,j,r[j]-r[i]);
+  }
+  return s;
+}
+/* Windverloop. Stoel i begint op wind i (stoel 0 = Oost), Oost is heersend.
+   Remise of winst van de heersende speler: niets draait.
+   Wint een ander: de heersende speler heeft zijn beurt gehad en iedereen schuift één wind
+   (Zuid wordt Oost, Oost wordt Noord, Noord wordt West, West wordt Zuid).
+   Is iedereen heersend geweest, dan schuift de heersende wind door (Oost > Zuid > West > Noord)
+   en blijven de spelers zitten: wie het eerst Oost was, is dan Zuid en dus heersend. */
+function windState(g,upto){
+  const n=g.seats.length,hs=g.hands.slice(0,upto??g.hands.length);
+  let wind=g.seats.map((_,i)=>i),P=0,done=[];
+  const heerOf=()=>Math.max(0,wind.indexOf(P%n));
+  const per=[];
+  hs.forEach(h=>{
+    const heer=heerOf();per.push({wind:[...wind],P,heer});
+    if(h.w<0||h.w===heer)return;
+    if(!done.includes(heer))done.push(heer);
+    if(done.length>=n){P=(P+1)%4;done=[]}
+    else wind=wind.map(x=>(x+n-1)%n);
+  });
+  return {wind,P,heer:heerOf(),done,per};
+}
+function resettle(g){
+  if(g.quick)return g;
+  const per=windState(g).per;
+  g.hands.forEach((h,k)=>{if(Array.isArray(h.r))h.s=settle(h.r,h.w,per[k].heer)});
+  return g;
+}
 const totals=g=>{const t=g.seats.map(()=>0);(g.hands||[]).forEach(h=>h.s.forEach((v,i)=>t[i]+=+v||0));return t};
 const places=t=>t.map(v=>1+t.filter(x=>x>v).length);
 
@@ -664,19 +722,20 @@ function renderStatus(){
 
 function renderTable(){
   const g=live(), seats=g?g.seats:sel, t=g?totals(g):null, top=t&&g.hands.length?Math.max(...t):null;
-  const n=seats.length||4;
-  $('#seats').innerHTML=WINDS.map((w,i)=>{
+  const ws=g&&!g.quick?windState(g):null;
+  $('#seats').innerHTML=WINDS.map((_,i)=>{
     const pid=seats[i];
     if(!pid&&g)return '';
     const lead=t&&top!==null&&t[i]===top&&t.filter(x=>x===top).length===1;
-    return `<div class="seat tile${pid?'':' empty'}${lead?' lead':''}" style="grid-area:${AREAS[i]}">
-      <span class="wind" aria-hidden="true">${w}</span><span class="wn">${WN[i]}</span>
+    const wi=ws?ws.wind[i]:i,heer=ws?ws.heer===i:(!g&&i===0&&!!pid);
+    return `<div class="seat tile${pid?'':' empty'}${lead?' lead':''}${heer?' heer':''}" style="grid-area:${AREAS[i]}">
+      <span class="wind" aria-hidden="true">${WINDS[wi]}</span><span class="wn">${WN[wi]}${heer?' · heersend':''}</span>
       ${pid?av(pid,'seat-av',true):''}
       <strong class="pn">${pid?esc(pname(pid)):'Vrij'}</strong>
       <span class="sc ${t?cls(t[i]):''}">${t?fmt(t[i]):''}</span></div>`}).join('')+
-    `<div class="mid"><span class="big" aria-hidden="true">${g?'和':'雀'}</span>${
-      g?(g.quick?'<strong>Eindstand</strong>':`<strong>Hand ${g.hands.length+1}</strong><span>${g.hands.length} gespeeld</span>`)
-       :`<strong>${sel.length?sel.length+' van 4 gekozen':'Kies je spelers'}</strong><span>${sel.length>=3?'Klaar om te starten':'minimaal 3'}</span>`}</div>`;
+    `<div class="mid"><span class="big" aria-hidden="true">${ws?WINDS[ws.P]:g?'和':'雀'}</span>${
+      g?(g.quick?'<strong>Eindstand</strong>':`<strong>${WN[ws.P]} heersend</strong><span>Hand ${g.hands.length+1} · ${ws.done.length} van 4 rond</span>`)
+       :`<strong>${sel.length?sel.length+' van 4 gekozen':'Kies je spelers'}</strong><span>${sel.length===4?'Klaar om te starten':'nog '+(4-sel.length)+' te gaan'}</span>`}</div>`;
 }
 
 function renderChips(){
@@ -687,7 +746,7 @@ function renderChips(){
     const i=sel.indexOf(p.id);
     return `<button type="button" class="chip" data-id="${esc(p.id)}" aria-pressed="${i>=0}" ${i<0&&sel.length>=4?'disabled':''}>${i>=0?`<b aria-label="${WN[i]}">${WINDS[i]}</b>`:''}${av(p.id,'xs')}${esc(p.name)}</button>`}).join('')
     :'<p class="empty-msg">Nog geen spelers. Voeg ze hiernaast toe.</p>';
-  $('#start').disabled=sel.length<3||!canWrite;
+  $('#start').disabled=sel.length!==4||!canWrite;
   if(!$('#date').value)$('#date').value=today();
 }
 
@@ -698,27 +757,28 @@ function renderPlay(){
   if(key!==formKey){
     formKey=key;
     $('#hand-title').textContent=g.quick?'Eindstand invoeren':'Hand invoeren';
-    $('#hand-sub').textContent=g.quick?'Totaal per speler voor het hele potje. Gebruik ± voor minpunten.':'Punten per speler voor deze hand. Gebruik ± voor minpunten.';
+    $('#hand-sub').textContent=g.quick?'Eindstand per speler voor het hele potje. Samen moet het precies 0 zijn. Gebruik ± voor minpunten.'
+      :'Vul ieders eigen handpunten in en kies wie mahjong heeft. De app rekent de uitbetaling uit.';
     $('#savehand').textContent=g.quick?'Eindstand opslaan':'Hand opslaan';
     $('#hrows').innerHTML=g.seats.map((pid,i)=>{const nm=esc(pname(pid));return `<div class="hrow">
-      <span class="w" aria-hidden="true">${WINDS[i]}</span><label class="nm" for="p${i}">${nm}</label>
-      <button type="button" class="icon" data-sign="${i}" aria-label="Plus of min voor ${nm}">±</button>
+      <span class="w" id="hw${i}" aria-hidden="true"></span><label class="nm" for="p${i}"><span id="hn${i}">${nm}</span> <small id="hh${i}"></small></label>
+      ${g.quick?`<button type="button" class="icon" data-sign="${i}" aria-label="Plus of min voor ${nm}">±</button>`:'<span></span>'}
       <input type="text" id="p${i}" inputmode="numeric" autocomplete="off" placeholder="0">
       ${g.quick?'':`<label class="mj"><input type="radio" name="win" value="${i}"><span>Mahjong</span></label>`}</div>`}).join('');
-    $('.none').hidden=!!g.quick;
+    $('.none').hidden=!!g.quick;$('#flags').hidden=!!g.quick;
     if(draft){draft.forEach((v,i)=>{const e=$('#p'+i);if(e)e.value=v});draft=null}
-    updSum();
   }
-  // namen bijwerken zonder het formulier te herbouwen
-  g.seats.forEach((pid,i)=>{const l=$(`label[for=p${i}]`);if(l&&l.textContent!==pname(pid))l.textContent=pname(pid)});
+  // windlabels en namen bijwerken zonder het formulier te herbouwen
+  const ws=g.quick?null:windState(g);
+  g.seats.forEach((pid,i)=>{
+    const wi=ws?ws.wind[i]:i;
+    $('#hw'+i).textContent=WINDS[wi];
+    if($('#hn'+i).textContent!==pname(pid))$('#hn'+i).textContent=pname(pid);
+    $('#hh'+i).textContent=ws?(ws.heer===i?`${WN[wi]} · heersend ×2`:WN[wi]):'';
+  });
+  updPreview();
   $('#play-sub').textContent=`${fdate(g.date)} · ${g.seats.length} spelers`;
-  const t=totals(g);
-  $('#hands').innerHTML=g.hands.length?`${g.quick?'':koersHTML(g)}<div class="scroll"><table>
-    <thead><tr><th>Hand</th>${g.seats.map((p,i)=>`<th scope="col">${WINDS[i]} ${esc(pname(p))}</th>`).join('')}<th><span hidden>Wissen</span></th></tr></thead>
-    <tbody>${g.hands.map((h,k)=>`<tr><td>${k+1}</td>${h.s.map((v,i)=>`<td class="${h.w===i?'win ':''}${cls(v)}">${fmt(v)}</td>`).join('')}
-      <td><button type="button" class="icon" data-delhand="${k}" aria-label="Hand ${k+1} wissen">✕</button></td></tr>`).join('')}</tbody>
-    <tfoot><tr><td>Totaal</td>${t.map(v=>`<td class="${cls(v)}">${fmt(v)}</td>`).join('')}<td></td></tr></tfoot></table></div>`
-    :'<p class="empty-msg">Nog geen handen gespeeld.</p>';
+  $('#hands').innerHTML=g.hands.length?`${g.quick?'':koersHTML(g)}${handsTable(g,true)}`:'<p class="empty-msg">Nog geen handen gespeeld.</p>';
   $('#finish').hidden=!!g.quick;
   $$('#play button,#play input').forEach(b=>{if(!canWrite)b.disabled=true});
 }
@@ -808,41 +868,68 @@ $('#chips').addEventListener('click',e=>{
 });
 $('#clearsel').addEventListener('click',()=>{sel=[];render()});
 $('#start').addEventListener('click',async()=>{
-  if(sel.length<3)return;
+  if(sel.length!==4)return;
   try{await put('games',uid(),{status:'live',date:$('#date').value||today(),seats:[...sel],hands:[],quick:$('#quick').checked,created:Date.now()})}catch{return}
   sel=[];$('#quick').checked=false;note('Potje gestart. Veel geluk!');
   setTimeout(()=>$('#p0')?.focus(),50);
 });
 
-function updSum(){
+const readRaw=g=>g.seats.map((_,i)=>Math.max(0,parseInt(($('#p'+i)?.value||'').replace(/\D/g,''))||0));
+const readSigned=g=>g.seats.map((_,i)=>parseInt(($('#p'+i)?.value||'').replace(/[^\d-]/g,''))||0);
+const readWin=()=>+($('input[name=win]:checked')?.value??-1);
+function updPreview(){
   const g=live();if(!g)return;
-  const s=g.seats.reduce((n,_,i)=>n+(parseInt(($('#p'+i)?.value||'').replace(/[^\d-]/g,''))||0),0);
-  const el=$('#sum');el.textContent=`Som: ${fmt(s)}`;el.classList.toggle('off',s!==0);
+  if(g.quick){
+    const s=readSigned(g).reduce((a,b)=>a+b,0),el=$('#sum');
+    el.textContent=s?`Som: ${fmt(s)} (moet 0 zijn)`:'Som: 0, klopt';el.classList.toggle('off',s!==0);
+    $('#preview').innerHTML='';return;
+  }
+  $('#sum').textContent='';
+  const ws=windState(g),w=readWin(),rem=w<0,r=readRaw(g),s=settle(r,w,ws.heer);
+  $$('#hrows input[type=text]').forEach(i=>{i.disabled=rem;if(rem)i.value=''});
+  $('#fv').disabled=$('#fx').disabled=rem;if(rem)$('#fv').checked=$('#fx').checked=false;
+  if(rem){$('#preview').innerHTML='<p><b>Remise:</b> niemand betaalt en de wind draait niet.</p>';return}
+  const after=windState({...g,hands:[...g.hands,{r,w,s}]});
+  const next=w===ws.heer?'De heersende speler wint: de wind blijft liggen.'
+    :after.P!==ws.P?`Iedereen is dan heersend geweest: ${WN[after.P]} wordt heersend (${pname(g.seats[after.heer])}).`
+    :`Daarna draait de wind: ${pname(g.seats[after.heer])} wordt heersend.`;
+  $('#preview').innerHTML=`<p class="ptitle">Uitbetaling deze hand</p><ul>${g.seats.map((p,i)=>`<li><span>${WINDS[ws.wind[i]]} ${esc(pname(p))}${i===w?' <b>和</b>':''}${i===ws.heer?' <small>×2</small>':''}</span><b class="${cls(s[i])}">${fmt(s[i])}</b></li>`).join('')}</ul><p class="sub">${esc(next)}</p>`;
 }
-$('#hrows').addEventListener('input',updSum);
+$('#hand').addEventListener('input',updPreview);
+$('#hand').addEventListener('change',updPreview);
 $('#hrows').addEventListener('click',e=>{
   const b=e.target.closest('[data-sign]');if(!b)return;
-  const inp=$('#p'+b.dataset.sign);inp.value=inp.value.startsWith('-')?inp.value.slice(1):'-'+inp.value;updSum();inp.focus();
+  const inp=$('#p'+b.dataset.sign);inp.value=inp.value.startsWith('-')?inp.value.slice(1):'-'+inp.value;updPreview();inp.focus();
 });
 $('#hand').addEventListener('submit',async e=>{
   e.preventDefault();
   const g=live();if(!g)return;
-  const s=g.seats.map((_,i)=>parseInt($('#p'+i).value.replace(/[^\d-]/g,''))||0);
-  const w=g.quick?-1:+($('input[name=win]:checked')?.value??-1);
-  if(s.every(v=>v===0)&&w<0)return note('Vul eerst punten in.','err');
-  const n=clone(g);n.hands.push({s,w});
-  if(g.quick){n.status='done';n.finished=Date.now()}
+  const n=clone(g);let msg;
+  if(g.quick){
+    const s=readSigned(g);
+    if(s.every(v=>v===0))return note('Vul eerst de eindstand in.','err');
+    if(s.reduce((a,b)=>a+b,0)!==0)return note('De eindstand moet samen precies 0 zijn: wat de een wint, verliest de ander.','err');
+    n.hands.push({s,w:-1});n.status='done';n.finished=Date.now();msg='Eindstand opgeslagen.';
+  }else{
+    const ws=windState(g),w=readWin(),r=w<0?g.seats.map(()=>0):readRaw(g);
+    if(w>=0&&r[w]<=0)return note(`Vul de punten in van ${pname(g.seats[w])}, die mahjong heeft.`,'err');
+    n.hands.push({r,w,s:[],v:w>=0&&$('#fv').checked,x:w>=0&&$('#fx').checked});resettle(n);
+    const after=windState(n);
+    msg=w<0?`Hand ${n.hands.length}: remise. De wind draait niet.`
+      :w===ws.heer?`Hand ${n.hands.length}: ${pname(g.seats[w])} is heersend en wint. De wind blijft liggen.`
+      :after.P!==ws.P?`Hand ${n.hands.length} opgeslagen. Nu is ${WN[after.P]} heersend: ${pname(g.seats[after.heer])}.`
+      :`Hand ${n.hands.length} opgeslagen. De wind draait: ${pname(g.seats[after.heer])} is nu heersend.`;
+  }
   try{await put('games',g.id,strip(n))}catch{return}
-  if(w>=0&&!g.quick&&soundOn())playMahjong();
-  $$('#hrows input[type=text]').forEach(i=>i.value='');$('input[name=win][value="-1"]').checked=true;updSum();
-  note(g.quick?'Eindstand opgeslagen.':`Hand ${n.hands.length} opgeslagen.`);
-  if(!g.quick)$('#p0')?.focus();
+  if(!g.quick&&n.hands.at(-1).w>=0&&soundOn())playMahjong();
+  $$('#hrows input[type=text]').forEach(i=>i.value='');$('input[name=win][value="-1"]').checked=true;$('#fv').checked=$('#fx').checked=false;updPreview();
+  note(msg);
 });
 $('#hands').addEventListener('click',async e=>{
   const b=e.target.closest('[data-delhand]');if(!b)return;
   const g=live(),k=+b.dataset.delhand;
-  if(!await ask(`Hand ${k+1} wissen?`,'Wissen'))return;
-  const n=clone(g);n.hands.splice(k,1);
+  if(!await ask(`Hand ${k+1} wissen? De uitbetaling en de wind van de handen daarna worden opnieuw berekend.`,'Wissen'))return;
+  const n=clone(g);n.hands.splice(k,1);resettle(n);
   try{await put('games',g.id,strip(n))}catch{}
 });
 $('#finish').addEventListener('click',async()=>{
@@ -928,14 +1015,19 @@ function mark(i,x,y,r=4.5){
 function koersHTML(g){
   const t=totals(g);
   return `<figure class="koers"><figcaption><b>Koers</b> <span lang="zh" aria-hidden="true">走勢</span> <small>punten na elke hand</small></figcaption>
-    <div class="legend">${g.seats.map((p,i)=>`<span><svg width="14" height="14" aria-hidden="true">${mark(i,7,7,4)}</svg>${WINDS[i]} ${esc(pname(p))}</span>`).join('')}</div>
+    <div class="legend">${g.seats.map((p,i)=>`<span><svg width="14" height="14" aria-hidden="true">${mark(i,7,7,4)}</svg>${esc(pname(p))}</span>`).join('')}</div>
     <div class="kplot" data-g="${esc(g.id)}" role="img" aria-label="${esc('Koersgrafiek. Eindstand: '+g.seats.map((p,i)=>pname(p)+' '+fmt(t[i])).join(', '))}"></div></figure>`;
 }
-function handsTable(g){
-  const t=totals(g);
-  return `<div class="scroll"><table><thead><tr><th>Hand</th>${g.seats.map((p,i)=>`<th scope="col">${WINDS[i]} ${esc(pname(p))}</th>`).join('')}</tr></thead>
-    <tbody>${g.hands.map((h,k)=>`<tr><td>${k+1}</td>${h.s.map((v,i)=>`<td class="${h.w===i?'win ':''}${cls(v)}">${fmt(v)}</td>`).join('')}</tr>`).join('')}</tbody>
-    <tfoot><tr><td>Totaal</td>${t.map(v=>`<td class="${cls(v)}">${fmt(v)}</td>`).join('')}</tr></tfoot></table></div>`;
+function handsTable(g,edit){
+  const t=totals(g),per=g.quick?null:windState(g).per;
+  const cell=(h,k,i)=>{
+    const v=+h.s[i]||0,wi=per?per[k].wind[i]:i,heer=per&&per[k].heer===i;
+    const sub=per?`<small class="hw">${WINDS[wi]}${heer?'×2':''}${Array.isArray(h.r)&&h.w>=0?' · '+h.r[i]+'p':''}</small>`:'';
+    return `<td class="${h.w===i?'win ':''}${cls(v)}">${fmt(v)}${sub}</td>`;
+  };
+  return `<div class="scroll"><table class="htab"><thead><tr><th>Hand</th>${g.seats.map(p=>`<th scope="col">${esc(pname(p))}</th>`).join('')}${edit?'<th><span hidden>Wissen</span></th>':''}</tr></thead>
+    <tbody>${g.hands.map((h,k)=>`<tr><td>${k+1}${per?`<small class="hw">${WINDS[per[k].P]}-ronde</small>`:''}${h.w<0&&!g.quick?'<small class="hw">remise</small>':''}${h.v?'<small class="hw">vies</small>':''}${h.x?'<small class="hw">speciaal</small>':''}</td>${g.seats.map((_,i)=>cell(h,k,i)).join('')}${edit?`<td><button type="button" class="icon" data-delhand="${k}" aria-label="Hand ${k+1} wissen">✕</button></td>`:''}</tr>`).join('')}</tbody>
+    <tfoot><tr><td>Totaal</td>${t.map(v=>`<td class="${cls(v)}">${fmt(v)}</td>`).join('')}${edit?'<td></td>':''}</tr></tfoot></table></div>`;
 }
 const nice=r=>{const p=10**Math.floor(Math.log10(r||1)),m=r/p;return(m<=1?1:m<=2?2:m<=5?5:10)*p};
 function drawKoers(el){
@@ -965,7 +1057,7 @@ function drawKoers(el){
   const show=e=>{
     const px=e.clientX-svg.getBoundingClientRect().left,k=Math.max(0,Math.min(n,Math.round((px-L)/pw*n))),x=X(k),h=g.hands[k-1];
     cross.setAttribute('x1',x);cross.setAttribute('x2',x);cross.setAttribute('visibility','visible');
-    tip.innerHTML=`<b>${k?'Na hand '+k:'Start'}</b>`+g.seats.map((_,i)=>`<div><svg width="12" height="12" aria-hidden="true">${mark(i,6,6,3.5)}</svg> ${esc(names[i])}: <b>${fmt(rows[k][i])}</b>${h?` <small>(${fmt(+h.s[i]||0)}${h.w===i?' 和':''})</small>`:''}</div>`).join('');
+    tip.innerHTML=`<b>${k?'Na hand '+k+(h.w<0?' (remise)':''):'Start'}</b>`+g.seats.map((_,i)=>`<div><svg width="12" height="12" aria-hidden="true">${mark(i,6,6,3.5)}</svg> ${esc(names[i])}: <b>${fmt(rows[k][i])}</b>${h?` <small>(${fmt(+h.s[i]||0)}${h.w===i?' 和':''})</small>`:''}</div>`).join('');
     tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=(x+12+tw>W?Math.max(0,x-12-tw):x+12)+'px';tip.style.top=T+4+'px';
   };
   hit.addEventListener('pointermove',show);hit.addEventListener('pointerdown',show);

@@ -301,6 +301,62 @@ footer{padding:10px 0 40px;margin-top:10px;color:#000;text-align:center}
 }
 @media(prefers-reduced-motion:reduce){.marq span{animation:none;padding-left:16px}.blink{animation:none}}
 </style>
+<style>
+/* ===== profielfoto's ===== */
+.av{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;object-fit:cover;border:2px solid #000;background:#fff;box-shadow:2px 2px 0 #000;font-family:var(--mono);font-weight:700;color:#000;padding:0}
+.av.none{background:repeating-linear-gradient(45deg,#fff 0 6px,#eee 6px 12px);font-size:18px}
+.av.xs{width:24px;height:24px;font-size:12px;box-shadow:none;border-width:1px;margin-right:6px;vertical-align:middle}
+.av.sm{width:36px;height:36px;font-size:15px}
+.av.seat-av{width:58px;height:58px;margin:4px 0;font-size:24px}
+button.av.none{cursor:pointer}
+button.av.none:hover{background:var(--yel)}
+.av.big{width:clamp(110px,30vw,160px);height:clamp(110px,30vw,160px);border-width:4px;box-shadow:6px 6px 0 #000;font-size:60px}
+.chip{display:inline-flex;align-items:center}
+.res div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:center}
+.res div .av{grid-row:span 2}
+.plist li .who{display:flex;align-items:center;gap:10px}
+.wanted{background:#fff!important;rotate:-.6deg;border:4px dashed #000}
+.wanted h2{text-decoration:none}
+.wanted h2 .blink{margin-right:6px}
+.wlist{display:flex;flex-wrap:wrap;gap:12px}
+.wcard{display:grid;justify-items:center;gap:6px;min-width:96px;padding:10px;background:var(--cream);border:2px solid #000;box-shadow:3px 3px 0 #000;font-family:var(--mono);font-weight:700;color:#000;cursor:pointer}
+.wcard:nth-child(odd){rotate:-2deg}.wcard:nth-child(even){rotate:2deg}
+.wcard:hover{background:var(--yel)}
+.wcard .av{width:64px;height:64px;font-size:28px;box-shadow:none}
+
+/* ===== koersgrafiek ===== */
+.koers{margin:0 0 16px;padding:10px;background:#fff;border:2px solid #000;box-shadow:4px 4px 0 #000}
+.koers figcaption{font-size:16px;margin-bottom:4px}
+.koers figcaption small{color:var(--soft);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;font-weight:700;margin-bottom:4px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.kplot{position:relative;min-height:200px}
+.kplot svg{display:block;font-family:var(--mono)}
+.kplot .tk{font-size:11px;fill:#3d3d3d}
+.kplot .el{font-size:12px;font-weight:700;fill:#000}
+.ktip{position:absolute;z-index:2;min-width:150px;padding:6px 8px;background:#ffffe1;border:1px solid #000;box-shadow:2px 2px 0 #000;font-size:12px;pointer-events:none;white-space:nowrap}
+.ktip div{display:flex;align-items:center;gap:5px}
+.game details{margin-top:4px}
+.game summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.game .koers{margin-top:4px}
+/* grafieken recht houden binnen de scheve stickerkaarten */
+.games>:nth-child(3n+1) .koers{rotate:.8deg}.games>:nth-child(3n+2) .koers{rotate:-.9deg}.games>:nth-child(3n+3) .koers{rotate:.5deg}
+#play>:nth-child(even) .koers{rotate:-1.4deg}
+@media(max-width:600px){.koers{rotate:0deg!important}}
+
+/* ===== feest ===== */
+#fw{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+#party{position:fixed;inset:0;z-index:59;display:grid;place-items:center;padding:16px;background:rgba(40,0,20,.55)}
+#party[hidden]{display:none}
+.pbox{position:relative;z-index:61;text-align:center;padding:24px 28px;background:var(--yel);border:4px solid #000;box-shadow:10px 10px 0 #000;rotate:-2deg;max-width:min(92vw,520px);animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.pbox .zh{font-family:var(--zh);font-size:clamp(28px,7vw,44px);color:var(--red);margin:0 0 10px;letter-spacing:.2em;text-shadow:2px 2px 0 #fff}
+.pav{display:flex;justify-content:center;gap:12px;margin-bottom:12px}
+.pbox h2{font-size:clamp(26px,6vw,42px);line-height:1.1;color:#000;text-shadow:3px 3px 0 #fff;margin-bottom:6px}
+.pscore{font-family:"VT323",var(--mono);font-size:34px;margin:0 0 16px}
+@keyframes pop{from{transform:scale(.3) rotate(-20deg);opacity:0}}
+footer .linkbtn{color:#00e;text-decoration:underline;font-family:var(--mono);font-size:14px;min-height:44px}
+@media(prefers-reduced-motion:reduce){.pbox{animation:none}}
+</style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -378,6 +434,7 @@ footer{padding:10px 0 40px;margin-top:10px;color:#000;text-align:center}
 
   <!-- STAND -->
   <section id="v-stand" hidden aria-labelledby="t-stand">
+    <div id="wanted" class="tile panel wanted" hidden></div>
     <div id="facts" class="facts"></div>
     <div class="tile panel">
       <h2 id="t-stand">Klassement</h2>
@@ -418,6 +475,7 @@ footer{padding:10px 0 40px;margin-top:10px;color:#000;text-align:center}
   <div class="wrap">
     <div class="counter">Er zijn al <b id="count" class="lcd">000000</b> potjes gespeeld <span class="blink" aria-hidden="true">NIEUW!</span></div>
     <p id="foot"></p>
+    <p class="tiny"><button type="button" class="linkbtn" id="snd" aria-pressed="true">Geluid: AAN</button> · <button type="button" class="linkbtn" id="fwtest">Vuurwerk testen</button></p>
     <p class="tiny">Deze site is het best te bekijken met Netscape Navigator op 800×600 · <span lang="zh">恭喜發財</span> · © 2026</p>
   </div>
 </footer>
@@ -443,6 +501,9 @@ footer{padding:10px 0 40px;margin-top:10px;color:#000;text-align:center}
     </div>
   </form>
 </dialog>
+<input type="file" id="avfile" accept="image/*" hidden>
+<canvas id="fw" hidden aria-hidden="true"></canvas>
+<div id="party" hidden role="alert"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -472,10 +533,15 @@ const readLocal=()=>{try{return JSON.parse(localStorage.getItem(LK))||{players:{
 const writeLocal=d=>{try{localStorage.setItem(LK,JSON.stringify(d))}catch{}};
 const getStored=()=>{try{return localStorage.getItem(CK)||''}catch{return ''}};
 const setStored=v=>{try{v?localStorage.setItem(CK,v):localStorage.removeItem(CK)}catch{}};
+let prevStatus=null;
 function apply(pl,gl){
   const j=JSON.stringify([pl,gl]);if(j===lastJson)return;lastJson=j;
   players=pl.sort((a,b)=>a.name.localeCompare(b.name,'nl'));sel=sel.filter(id=>players.some(p=>p.id===id));
-  games=gl;render();
+  games=gl;
+  const was=prevStatus;prevStatus=Object.fromEntries(gl.map(g=>[g.id,g.status]));
+  syncAvatars();render();
+  // potje net afgerond (hier of op een ander apparaat): feest!
+  if(was)gl.forEach(g=>{if(was[g.id]==='live'&&g.status==='done'&&Math.abs(Date.now()-(g.finished||0))<120000)celebrateGame(g)});
 }
 function emitLocal(){const d=readLocal();apply(Object.entries(d.players||{}).map(([id,v])=>({id,...v})),Object.entries(d.games||{}).map(([id,v])=>({id,...v})))}
 
@@ -489,7 +555,7 @@ async function api(path,body){
 async function pull(){
   if(mode!=='shared')return;
   try{
-    const [p,g]=await Promise.all([api('mj_players?select=id,name,created'),api('mj_games?select=id,data')]);
+    const [p,g]=await Promise.all([api('mj_players?select=id,name,created,avatar_at'),api('mj_games?select=id,data')]);
     failed=0;apply(p,g.map(x=>({...x.data,id:x.id})));
   }catch(e){console.error(e);if(++failed===1)note('Kon de stand niet ophalen. Controleer je verbinding.','err')}
   renderStatus();
@@ -585,7 +651,7 @@ function renderTicker(){
   const el=$('#ticker');if(el.textContent!==txt)el.textContent=txt;
   $('#count').textContent=String(d.length).padStart(6,'0');
 }
-function render(){renderTicker();renderStatus();renderTable();renderChips();renderPlay();renderStand();renderHistory()}
+function render(){renderTicker();renderStatus();renderTable();renderChips();renderPlay();renderStand();renderHistory();drawCharts()}
 
 function renderStatus(){
   const m=[];
@@ -605,6 +671,7 @@ function renderTable(){
     const lead=t&&top!==null&&t[i]===top&&t.filter(x=>x===top).length===1;
     return `<div class="seat tile${pid?'':' empty'}${lead?' lead':''}" style="grid-area:${AREAS[i]}">
       <span class="wind" aria-hidden="true">${w}</span><span class="wn">${WN[i]}</span>
+      ${pid?av(pid,'seat-av',true):''}
       <strong class="pn">${pid?esc(pname(pid)):'Vrij'}</strong>
       <span class="sc ${t?cls(t[i]):''}">${t?fmt(t[i]):''}</span></div>`}).join('')+
     `<div class="mid"><span class="big" aria-hidden="true">${g?'和':'雀'}</span>${
@@ -618,7 +685,7 @@ function renderChips(){
   if(g)return;
   $('#chips').innerHTML=players.length?players.map(p=>{
     const i=sel.indexOf(p.id);
-    return `<button type="button" class="chip" data-id="${esc(p.id)}" aria-pressed="${i>=0}" ${i<0&&sel.length>=4?'disabled':''}>${i>=0?`<b aria-label="${WN[i]}">${WINDS[i]}</b>`:''}${esc(p.name)}</button>`}).join('')
+    return `<button type="button" class="chip" data-id="${esc(p.id)}" aria-pressed="${i>=0}" ${i<0&&sel.length>=4?'disabled':''}>${i>=0?`<b aria-label="${WN[i]}">${WINDS[i]}</b>`:''}${av(p.id,'xs')}${esc(p.name)}</button>`}).join('')
     :'<p class="empty-msg">Nog geen spelers. Voeg ze hiernaast toe.</p>';
   $('#start').disabled=sel.length<3||!canWrite;
   if(!$('#date').value)$('#date').value=today();
@@ -646,7 +713,7 @@ function renderPlay(){
   g.seats.forEach((pid,i)=>{const l=$(`label[for=p${i}]`);if(l&&l.textContent!==pname(pid))l.textContent=pname(pid)});
   $('#play-sub').textContent=`${fdate(g.date)} · ${g.seats.length} spelers`;
   const t=totals(g);
-  $('#hands').innerHTML=g.hands.length?`<div class="scroll"><table>
+  $('#hands').innerHTML=g.hands.length?`${g.quick?'':koersHTML(g)}<div class="scroll"><table>
     <thead><tr><th>Hand</th>${g.seats.map((p,i)=>`<th scope="col">${WINDS[i]} ${esc(pname(p))}</th>`).join('')}<th><span hidden>Wissen</span></th></tr></thead>
     <tbody>${g.hands.map((h,k)=>`<tr><td>${k+1}</td>${h.s.map((v,i)=>`<td class="${h.w===i?'win ':''}${cls(v)}">${fmt(v)}</td>`).join('')}
       <td><button type="button" class="icon" data-delhand="${k}" aria-label="Hand ${k+1} wissen">✕</button></td></tr>`).join('')}</tbody>
@@ -663,7 +730,7 @@ function renderStand(){
   const max=Math.max(1,...ranked.map(s=>Math.abs(s.total)));
   $$('.sort button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sort===sortBy));
   $('#board').innerHTML=ranked.length?`<table class="stack"><thead><tr><th>Speler</th><th>Potjes</th><th>Gewonnen</th><th>Mahjongs</th><th>Gemiddeld</th><th>Totaal</th></tr></thead><tbody>${
-    ranked.map((s,i)=>`<tr><td><div class="who"><span class="rank${i===0?' r1':''}">${i+1}</span><div><b>${esc(s.name)}</b>
+    ranked.map((s,i)=>`<tr><td><div class="who"><span class="rank${i===0?' r1':''}">${i+1}</span>${av(s.id,'sm')}<div><b>${esc(s.name)}</b>
       <div class="form" aria-label="Laatste uitslagen: ${s.form.slice(-5).join(', ')}">${s.form.slice(-5).map(p=>`<i class="f${p}">${p}</i>`).join('')}</div></div></div></td>
       <td>${s.games}</td><td>${s.wins} <small>(${Math.round(s.pct)}%)</small></td><td>${s.mj}</td>
       <td class="${cls(s.avg)}">${fmt(s.avg)}</td>
@@ -683,8 +750,16 @@ function renderStand(){
   }
   $('#facts').innerHTML=f.map(([a,b,c])=>`<div class="tile fact"><span>${a}</span><strong>${esc(b)}</strong><em>${esc(c)}</em></div>`).join('');
 
-  $('#plist').innerHTML=players.length?players.map(p=>{const s=S[p.id];return `<li><span>${esc(p.name)} <small>${s.games?s.games+' potjes':'nog niet gespeeld'}</small></span>
-    ${s.games||games.some(g=>g.seats.includes(p.id))?'':`<button type="button" class="btn sm ghost" data-delp="${esc(p.id)}" ${canWrite?'':'disabled'}>Verwijder</button>`}</li>`}).join(''):'<li><span class="empty-msg">Nog geen spelers.</span></li>';
+  $('#plist').innerHTML=players.length?players.map(p=>{const s=S[p.id];return `<li><span class="who">${av(p.id,'sm')}<span>${esc(p.name)} <small>${s.games?s.games+' potjes':'nog niet gespeeld'}</small></span></span>
+    <span class="row"><button type="button" class="btn sm" data-photo="${esc(p.id)}">${AV[p.id]?'Nieuwe foto':'Foto uploaden'}</button>
+    ${s.games||games.some(g=>g.seats.includes(p.id))?'':`<button type="button" class="btn sm ghost" data-delp="${esc(p.id)}" ${canWrite?'':'disabled'}>Verwijder</button>`}</span></li>`}).join(''):'<li><span class="empty-msg">Nog geen spelers.</span></li>';
+
+  // iedereen moet een foto: de GEZOCHT-lijst
+  const missing=players.filter(p=>!AV[p.id]);
+  $('#wanted').hidden=!missing.length||mode==='loading';
+  $('#wanted').innerHTML=`<h2><span class="blink">GEZOCHT!</span> Profielfoto's <span lang="zh" aria-hidden="true">通緝</span></h2>
+    <p class="sub">Deze ${missing.length===1?'speler heeft':'spelers hebben'} nog geen foto. Klik op een naam om er een te uploaden. Geen foto, geen respect.</p>
+    <div class="wlist">${missing.map(p=>`<button type="button" class="wcard" data-photo="${esc(p.id)}"><span class="av none" aria-hidden="true">?</span>${esc(p.name)}</button>`).join('')}</div>`;
 
   // oude spelers uit de eerste versie overnemen
   let old=[];try{old=(JSON.parse(localStorage.getItem('mahjongPlayers'))||[]).map(p=>p.name).filter(n=>n&&!players.some(p=>p.name.toLowerCase()===n.toLowerCase()))}catch{}
@@ -702,7 +777,8 @@ function renderHistory(){
     const t=totals(g),order=g.seats.map((p,i)=>({p,v:t[i]})).sort((a,b)=>b.v-a.v),mjc={};
     (g.hands||[]).forEach(h=>{if(h.w>=0)mjc[h.w]=(mjc[h.w]||0)+1});
     return `<article class="tile game"><header><h3>${fdate(g.date)}</h3><small>${g.quick?'Alleen eindstand':g.hands.length+' handen'}</small></header>
-      <div class="res">${order.map((o,k)=>`<div class="${k===0?'first':''}"><b>${k+1}. ${esc(pname(o.p))}</b><span>${fmt(o.v)}</span></div>`).join('')}</div>
+      <div class="res">${order.map((o,k)=>`<div class="${k===0?'first':''}">${av(o.p,'sm')}<b>${k+1}. ${esc(pname(o.p))}</b><span>${fmt(o.v)}</span></div>`).join('')}</div>
+      ${!g.quick&&g.hands.length?koersHTML(g)+`<details><summary>Alle handen bekijken</summary>${handsTable(g)}</details>`:''}
       <div class="row"><button type="button" class="btn sm ghost" data-reopen="${esc(g.id)}" ${hasLive||!canWrite?'disabled':''}>Heropenen</button>
       <button type="button" class="btn sm ghost" data-delgame="${esc(g.id)}" ${canWrite?'':'disabled'}>Verwijderen</button></div></article>`}).join('')
     :'<p style="color:var(--onsoft)">Nog geen afgeronde potjes.</p>';
@@ -757,6 +833,7 @@ $('#hand').addEventListener('submit',async e=>{
   const n=clone(g);n.hands.push({s,w});
   if(g.quick){n.status='done';n.finished=Date.now()}
   try{await put('games',g.id,strip(n))}catch{return}
+  if(w>=0&&!g.quick&&soundOn())playMahjong();
   $$('#hrows input[type=text]').forEach(i=>i.value='');$('input[name=win][value="-1"]').checked=true;updSum();
   note(g.quick?'Eindstand opgeslagen.':`Hand ${n.hands.length} opgeslagen.`);
   if(!g.quick)$('#p0')?.focus();
@@ -772,9 +849,7 @@ $('#finish').addEventListener('click',async()=>{
   const g=live();if(!g)return;
   if(!g.hands.length)return note('Er is nog geen hand gespeeld.','err');
   const n=clone(g);n.status='done';n.finished=Date.now();
-  const t=totals(g),best=Math.max(...t),win=g.seats.filter((_,i)=>t[i]===best).map(pname).join(' en ');
   try{await put('games',g.id,strip(n))}catch{return}
-  note(`Potje afgerond. ${win} wint!`);
 });
 $('#discard').addEventListener('click',async()=>{
   const g=live();if(!g)return;
@@ -800,6 +875,186 @@ $('#games').addEventListener('click',async e=>{
     try{await put('games',g.id,strip(n));location.hash='tafel';note('Potje heropend.')}catch{}}
 });
 $('#foot').addEventListener('click',e=>{if(e.target.id==='forget'){setStored('');renderStatus();note('Groepscode vergeten op dit apparaat.')}});
+
+/* ---------- profielfoto's ---------- */
+const AV={};let syncing=false,avFor=null;
+const okImg=s=>typeof s==='string'&&s.length<200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
+function av(id,c='',click=false){
+  if(AV[id])return `<img class="av ${c}" src="${AV[id].url}" alt="">`;
+  return click?`<button type="button" class="av none ${c}" data-photo="${esc(id)}" aria-label="Foto uploaden voor ${esc(pname(id))}">?</button>`
+    :`<span class="av none ${c}" aria-hidden="true">?</span>`;
+}
+async function syncAvatars(){
+  if(mode!=='shared'){players.forEach(p=>{if(okImg(p.avatar))AV[p.id]={at:p.avatar_at,url:p.avatar}});return}
+  const need=players.filter(p=>p.avatar_at&&AV[p.id]?.at!==p.avatar_at).map(p=>p.id);
+  if(!need.length||syncing)return;syncing=true;
+  try{const r=await api(`mj_players?select=id,avatar,avatar_at&id=in.(${need.join(',')})`);r.forEach(x=>{if(okImg(x.avatar))AV[x.id]={at:x.avatar_at,url:x.avatar}});render()}
+  catch(e){console.error(e)}finally{syncing=false}
+}
+async function shrink(file){
+  let img;
+  try{img=await createImageBitmap(file)}
+  catch{img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Dit bestand kan de browser niet openen. Probeer een JPG of PNG.'));i.src=URL.createObjectURL(file)})}
+  const S=256,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
+  const w=img.width,h=img.height,s=Math.min(w,h);
+  x.fillStyle='#fff';x.fillRect(0,0,S,S);x.drawImage(img,(w-s)/2,(h-s)/2,s,s,0,0,S,S);
+  let q=.85,u=c.toDataURL('image/jpeg',q);while(u.length>150000&&q>.35){q-=.15;u=c.toDataURL('image/jpeg',q)}
+  return u;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-photo]');if(!b)return;
+  avFor=b.dataset.photo;const f=$('#avfile');f.value='';f.click();
+});
+$('#avfile').addEventListener('change',async()=>{
+  const file=$('#avfile').files[0],id=avFor;if(!file||!id)return;
+  note('Foto verkleinen en uploaden…');
+  try{
+    const img=await shrink(file);
+    if(mode==='shared'){await rpc('mj_save_avatar',{p_id:id,img});AV[id]={at:-1,url:img};render();pull()}
+    else{const d=readLocal(),p=d.players?.[id];if(p){p.avatar=img;p.avatar_at=Date.now();writeLocal(d);emitLocal()}}
+    note(`De foto van ${pname(id)} staat erop!`);
+  }catch(e){console.error(e);if(e.message!=='geen code')note('Foto uploaden mislukt: '+(e.message||'onbekende fout'),'err')}
+});
+
+/* ---------- koersgrafiek per potje ---------- */
+const SER=['#257de0','#f47230','#00b894','#f2a600'];
+function mark(i,x,y,r=4.5){
+  const c=SER[i],o=`fill="${c}" stroke="#fff" stroke-width="1.5"`,R=r+1.5;
+  return i===0?`<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" ${o}/>`
+    :i===1?`<circle cx="${x}" cy="${y}" r="${r+.5}" ${o}/>`
+    :i===2?`<path d="M${x} ${y-R}L${x+R} ${y}L${x} ${y+R}L${x-R} ${y}Z" ${o}/>`
+    :`<path d="M${x} ${y-R}L${x+R} ${y+r}L${x-R} ${y+r}Z" ${o}/>`;
+}
+function koersHTML(g){
+  const t=totals(g);
+  return `<figure class="koers"><figcaption><b>Koers</b> <span lang="zh" aria-hidden="true">走勢</span> <small>punten na elke hand</small></figcaption>
+    <div class="legend">${g.seats.map((p,i)=>`<span><svg width="14" height="14" aria-hidden="true">${mark(i,7,7,4)}</svg>${WINDS[i]} ${esc(pname(p))}</span>`).join('')}</div>
+    <div class="kplot" data-g="${esc(g.id)}" role="img" aria-label="${esc('Koersgrafiek. Eindstand: '+g.seats.map((p,i)=>pname(p)+' '+fmt(t[i])).join(', '))}"></div></figure>`;
+}
+function handsTable(g){
+  const t=totals(g);
+  return `<div class="scroll"><table><thead><tr><th>Hand</th>${g.seats.map((p,i)=>`<th scope="col">${WINDS[i]} ${esc(pname(p))}</th>`).join('')}</tr></thead>
+    <tbody>${g.hands.map((h,k)=>`<tr><td>${k+1}</td>${h.s.map((v,i)=>`<td class="${h.w===i?'win ':''}${cls(v)}">${fmt(v)}</td>`).join('')}</tr>`).join('')}</tbody>
+    <tfoot><tr><td>Totaal</td>${t.map(v=>`<td class="${cls(v)}">${fmt(v)}</td>`).join('')}</tr></tfoot></table></div>`;
+}
+const nice=r=>{const p=10**Math.floor(Math.log10(r||1)),m=r/p;return(m<=1?1:m<=2?2:m<=5?5:10)*p};
+function drawKoers(el){
+  const g=games.find(x=>x.id===el.dataset.g);if(!g||!g.hands.length)return;
+  const W=Math.max(260,Math.round(el.clientWidth));if(!el.clientWidth||el._w===W)return;el._w=W;
+  const rows=[g.seats.map(()=>0)];g.hands.forEach(h=>rows.push(rows[rows.length-1].map((v,i)=>v+(+h.s[i]||0))));
+  const n=rows.length-1,H=Math.round(Math.min(280,Math.max(200,W*.45))),names=g.seats.map(pname),end=rows[n];
+  const R=Math.min(150,Math.max(80,Math.max(...names.map(s=>s.length))*8+56)),L=50,T=12,B=30,pw=W-L-R,ph=H-T-B;
+  const all=rows.flat();let lo=Math.min(0,...all),hi=Math.max(0,...all);if(hi===lo){hi+=10;lo-=10}
+  const st=nice((hi-lo)/4);lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
+  const X=k=>L+(n?k*pw/n:pw/2),Y=v=>T+(hi-v)/(hi-lo)*ph;
+  let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="#fff" stroke="#000"/>`;
+  for(let v=lo;v<=hi+st/2;v+=st){const y=Y(v).toFixed(1);s+=`<line x1="${L}" x2="${L+pw}" y1="${y}" y2="${y}" stroke="${v===0?'#000':'#c8c8c8'}" ${v===0?'':'stroke-dasharray="2 3"'}/><text x="${L-6}" y="${+y+4}" text-anchor="end" class="tk">${fmt(v)}</text>`}
+  const every=Math.ceil(n/10);
+  for(let k=0;k<=n;k+=every)s+=`<text x="${X(k)}" y="${H-10}" text-anchor="middle" class="tk">${k||'start'}</text>`;
+  g.seats.forEach((_,i)=>{
+    s+=`<path d="${rows.map((r,k)=>(k?'L':'M')+X(k).toFixed(1)+' '+Y(r[i]).toFixed(1)).join('')}" fill="none" stroke="${SER[i]}" stroke-width="2" stroke-linejoin="round"/>`;
+    if(n<=30)rows.forEach((r,k)=>{if(k)s+=mark(i,X(k),Y(r[i]))});
+  });
+  const lab=g.seats.map((_,i)=>({i,y:Y(end[i])})).sort((a,b)=>a.y-b.y);
+  for(let k=1;k<lab.length;k++)if(lab[k].y-lab[k-1].y<15)lab[k].y=lab[k-1].y+15;
+  const over=lab[lab.length-1].y-(T+ph);if(over>0)lab.forEach(l=>l.y-=over);
+  lab.forEach(l=>s+=`<text x="${X(n)+9}" y="${l.y+4}" class="el">${esc(names[l.i])} ${fmt(end[l.i])}</text>`);
+  s+=`<line class="cross" x1="0" x2="0" y1="${T}" y2="${T+ph}" stroke="#000" visibility="hidden"/><rect class="hit" x="${L-10}" y="0" width="${pw+20}" height="${H}" fill="transparent"/></svg><div class="ktip" hidden></div>`;
+  el.innerHTML=s;
+  const svg=el.querySelector('svg'),cross=svg.querySelector('.cross'),tip=el.querySelector('.ktip'),hit=svg.querySelector('.hit');
+  const show=e=>{
+    const px=e.clientX-svg.getBoundingClientRect().left,k=Math.max(0,Math.min(n,Math.round((px-L)/pw*n))),x=X(k),h=g.hands[k-1];
+    cross.setAttribute('x1',x);cross.setAttribute('x2',x);cross.setAttribute('visibility','visible');
+    tip.innerHTML=`<b>${k?'Na hand '+k:'Start'}</b>`+g.seats.map((_,i)=>`<div><svg width="12" height="12" aria-hidden="true">${mark(i,6,6,3.5)}</svg> ${esc(names[i])}: <b>${fmt(rows[k][i])}</b>${h?` <small>(${fmt(+h.s[i]||0)}${h.w===i?' 和':''})</small>`:''}</div>`).join('');
+    tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=(x+12+tw>W?Math.max(0,x-12-tw):x+12)+'px';tip.style.top=T+4+'px';
+  };
+  hit.addEventListener('pointermove',show);hit.addEventListener('pointerdown',show);
+  hit.addEventListener('pointerleave',()=>{cross.setAttribute('visibility','hidden');tip.hidden=true});
+}
+const kro=new ResizeObserver(es=>es.forEach(e=>drawKoers(e.target)));
+function drawCharts(){kro.disconnect();$$('.kplot').forEach(el=>kro.observe(el))}
+
+/* ---------- geluid: gong, guzheng, rotjes ---------- */
+let AC=null;
+const soundOn=()=>{try{return localStorage.getItem('mjmm:sound')!=='off'}catch{return true}};
+function ac(){
+  if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}
+  if(AC.state==='suspended')AC.resume().catch(()=>{});
+  return AC;
+}
+function noise(a,sec){const b=a.createBuffer(1,Math.ceil(a.sampleRate*sec),a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=b;return s}
+function gong(vol=.6,base=98,dur=5){
+  const a=ac();if(!a)return;const t=a.currentTime+.02,out=a.createGain();out.gain.value=vol;out.connect(a.destination);
+  [[1,1],[1.47,.6],[2.09,.45],[2.56,.35],[3.37,.25],[4.18,.18],[5.4,.1]].forEach(([r,g],i)=>{
+    const o=a.createOscillator(),e=a.createGain();o.type='sine';
+    o.frequency.setValueAtTime(base*r*1.03,t);o.frequency.exponentialRampToValueAtTime(base*r,t+1.2);
+    e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g*.45,t+.015+i*.012);e.gain.exponentialRampToValueAtTime(.0001,t+dur*(1-i*.09));
+    o.connect(e).connect(out);o.start(t);o.stop(t+dur);
+  });
+  const n=noise(a,.3),f=a.createBiquadFilter(),ng=a.createGain();f.type='lowpass';f.frequency.value=800;
+  ng.gain.setValueAtTime(.6,t);ng.gain.exponentialRampToValueAtTime(.001,t+.3);n.connect(f).connect(ng).connect(out);n.start(t);
+}
+function guzheng(){
+  const a=ac();if(!a)return;const t=a.currentTime+.02;
+  [392,440,523.25,587.33,659.25,783.99,880,1046.5,1174.66].forEach((f,i)=>{
+    const o=a.createOscillator(),o2=a.createOscillator(),g=a.createGain(),st=t+i*.085;
+    o.type='triangle';o2.type='sine';o.frequency.setValueAtTime(f*.985,st);o.frequency.exponentialRampToValueAtTime(f,st+.06);o2.frequency.value=f*2;
+    g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(.16,st+.005);g.gain.exponentialRampToValueAtTime(.0001,st+1.4);
+    o.connect(g);o2.connect(g);g.connect(a.destination);o.start(st);o2.start(st);o.stop(st+1.5);o2.stop(st+1.5);
+  });
+}
+function crackle(){
+  const a=ac();if(!a)return;const t=a.currentTime;
+  for(let i=0;i<7;i++){const s=noise(a,.04),f=a.createBiquadFilter(),g=a.createGain();f.type='bandpass';f.frequency.value=1200+Math.random()*3500;g.gain.value=.22;s.connect(f).connect(g).connect(a.destination);s.start(t+Math.random()*.45)}
+}
+function playParty(){gong();setTimeout(guzheng,800);setTimeout(()=>gong(.35,147,3.5),2800)}
+function playMahjong(){gong(.3,196,2.2)}
+
+/* ---------- vuurwerk ---------- */
+let fwRAF=0,partyT=0;
+function fireworks(ms){
+  const c=$('#fw'),x=c.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);
+  const W=c.width=innerWidth*dpr,H=c.height=innerHeight*dpr;c.hidden=false;
+  const cols=['#ff2a2a','#ffd400','#b8ff6b','#ff8fd0','#8fd8ff','#ffffff','#ff9a00'],P=[],Rk=[],F=[],end=performance.now()+ms;let last=0;
+  const rocket=()=>Rk.push({x:W*(.12+Math.random()*.76),y:H,vx:(Math.random()-.5)*2*dpr,vy:-(H/75+Math.random()*4*dpr),ty:H*(.12+Math.random()*.35),c:cols[Math.random()*cols.length|0]});
+  const burst=r=>{for(let i=0;i<80;i++){const an=Math.PI*2*i/80,s=(1.5+Math.random()*4.5)*dpr;P.push({x:r.x,y:r.y,vx:Math.cos(an)*s,vy:Math.sin(an)*s,l:1,c:Math.random()<.25?'#fff':r.c})}if(soundOn())crackle()};
+  for(let i=0;i<16;i++)F.push({x:Math.random()*W,y:-Math.random()*H*.8,v:(1.2+Math.random()*2.2)*dpr,r:Math.random()*6,s:(24+Math.random()*30)*dpr});
+  const step=t=>{
+    x.globalCompositeOperation='destination-out';x.fillStyle='rgba(0,0,0,.25)';x.fillRect(0,0,W,H);
+    x.globalCompositeOperation='lighter';
+    if(t<end&&t-last>350){rocket();last=t}
+    for(let i=Rk.length-1;i>=0;i--){const r=Rk[i];r.x+=r.vx;r.y+=r.vy;r.vy+=.1*dpr;x.fillStyle=r.c;x.fillRect(r.x-2*dpr,r.y-2*dpr,4*dpr,6*dpr);if(r.y<=r.ty||r.vy>=0){Rk.splice(i,1);burst(r)}}
+    for(let i=P.length-1;i>=0;i--){const p=P[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.05*dpr;p.vx*=.985;p.vy*=.985;p.l-=.011;if(p.l<=0){P.splice(i,1);continue}x.globalAlpha=p.l;x.fillStyle=p.c;x.fillRect(p.x,p.y,3*dpr,3*dpr)}
+    x.globalAlpha=1;x.globalCompositeOperation='source-over';
+    F.forEach(f=>{f.y+=f.v;f.r+=.02;if(t<end&&f.y>H+60){f.y=-60;f.x=Math.random()*W}
+      x.save();x.translate(f.x,f.y);x.rotate(Math.sin(f.r)*.5);x.font=`700 ${f.s}px "PMingLiU","Songti TC","Noto Serif TC",serif`;x.textAlign='center';
+      x.lineWidth=3*dpr;x.strokeStyle='#ffd400';x.strokeText('福',0,0);x.fillStyle='#d4000f';x.fillText('福',0,0);x.restore()});
+    if(t<end||P.length||Rk.length||F.some(f=>f.y<H+60))fwRAF=requestAnimationFrame(step);else stopFw();
+  };
+  cancelAnimationFrame(fwRAF);fwRAF=requestAnimationFrame(step);
+}
+function stopFw(){cancelAnimationFrame(fwRAF);const c=$('#fw');c.getContext('2d').clearRect(0,0,c.width,c.height);c.hidden=true}
+function celebrate(ids,score,title){
+  const p=$('#party');
+  p.innerHTML=`<div class="pbox"><p class="zh" lang="zh" aria-hidden="true">恭喜發財</p><div class="pav">${ids.map(id=>av(id,'big')).join('')}</div>
+    <h2>${esc(title)}</h2>${score!=null?`<p class="pscore">${fmt(score)} punten</p>`:''}<button type="button" class="btn pri" id="pclose">Sluiten</button></div>`;
+  p.hidden=false;
+  if(!document.activeElement?.matches('input,select,textarea'))$('#pclose').focus();
+  if(soundOn())playParty();
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)fireworks(7000);
+  clearTimeout(partyT);partyT=setTimeout(closeParty,10000);
+}
+function celebrateGame(g){
+  const t=totals(g),b=Math.max(...t),ids=g.seats.filter((_,i)=>t[i]===b);
+  celebrate(ids,b,`${ids.map(pname).join(' & ')} ${ids.length>1?'winnen':'wint'}!`);
+}
+function closeParty(){clearTimeout(partyT);$('#party').hidden=true;stopFw()}
+$('#party').addEventListener('click',e=>{if(e.target.id==='pclose'||e.target.id==='party')closeParty()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#party').hidden)closeParty()});
+function renderSound(){const on=soundOn();$('#snd').textContent=on?'Geluid: AAN':'Geluid: UIT';$('#snd').setAttribute('aria-pressed',on)}
+$('#snd').addEventListener('click',()=>{try{localStorage.setItem('mjmm:sound',soundOn()?'off':'on')}catch{}renderSound();if(soundOn())gong(.3,196,1.5)});
+$('#fwtest').addEventListener('click',()=>{const d=done(),g=d[d.length-1];g?celebrateGame(g):celebrate([],null,'Proefvuurwerk!')});
+renderSound();
 
 /* ---------- navigatie ---------- */
 const views=['tafel','stand','historie'];
